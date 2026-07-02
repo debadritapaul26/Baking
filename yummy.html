@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Recipe Maker — Find recipes by name</title>
+<style>
+  :root{
+    --bg: #0f1724; --card:#0b1220; --muted:#9aa8d6; --text:#eaf0ff;
+    --accent:#ff7a59; --accent2:#7c5cff; --glass: rgba(255,255,255,0.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,#081024 0%, #0f1724 100%); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px}
+  .app{width:min(1100px,98%)}
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px}
+  .brand{display:flex; gap:12px; align-items:center}
+  .logo{width:56px;height:56px;border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:20px}
+  h1{margin:0;font-size:20px}
+  p.lead{margin:0;color:var(--muted)}
+
+  .grid{display:grid; grid-template-columns:1fr 420px; gap:18px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:18px; border:1px solid rgba(255,255,255,0.04)}
+
+  .searchRow{display:flex; gap:10px; align-items:center}
+  input[type=text]{flex:1;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);font-size:16px}
+  button{padding:10px 14px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#031226}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text)}
+
+  .result{display:grid; grid-template-columns:200px 1fr; gap:16px; align-items:start}
+  .thumb{width:100%;height:160px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .meta{display:flex;flex-direction:column;gap:8px}
+  .tags{display:flex;gap:8px;flex-wrap:wrap}
+  .tag{background:var(--glass);padding:6px 8px;border-radius:999px;font-size:13px;color:var(--muted)}
+
+  .section{margin-top:12px}
+  h2{margin:0 0 8px 0;font-size:18px}
+  ul.ingredients{margin:0;padding-left:18px}
+  ol.steps{margin:0;padding-left:18px}
+
+  .videoCard{margin-top:12px;border-radius:12px;overflow:hidden;background:#000}
+  .videoPlaceholder{display:flex;align-items:center;justify-content:center;padding:28px;color:var(--muted)}
+
+  aside.right{position:relative}
+  .helpList{display:flex;flex-direction:column;gap:10px}
+  .quick{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:8px 10px;border-radius:999px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+
+  footer{margin-top:14px;color:var(--muted);font-size:13px}
+
+  /* small animations */
+  .fadeIn{animation:fadeIn .28s ease both}
+  @keyframes fadeIn{from{opacity:0; transform: translateY(6px)} to{opacity:1; transform:none}}
+
+  /* responsive video iframe */
+  .videoWrap{position:relative;padding-bottom:56.25%;height:0}
+  .videoWrap iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+
+  /* buy button for ingredients */
+  .ingRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .buyBtn{font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);cursor:pointer}
+  .ingText{flex:1}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">R</div>
+        <div>
+          <h1>Recipe Maker</h1>
+          <p class="lead">Type a dish name (e.g. pizza, roti, potato curry) — get ingredients, steps and a video link.</p>
+        </div>
+      </div>
+      <div>
+        <small class="lead">Styled, responsive and easy to extend</small>
+      </div>
+    </header>
+
+    <div class="grid">
+      <main>
+        <section class="card">
+          <div class="searchRow">
+            <input id="q" type="text" placeholder="Search recipe (e.g. pizza, roti, potato curry)" />
+            <button id="searchBtn" class="btn-primary">Search</button>
+            <button id="randomBtn" class="btn-ghost">Surprise me</button>
+          </div>
+
+          <div id="resultArea" class="section"></div>
+        </section>
+
+        <section class="card" style="margin-top:14px">
+          <h2>How it works</h2>
+          <p class="lead" style="color:var(--muted)">This demo app contains a small local recipe database. When you type a dish name it performs a fuzzy match and returns the recipe card. For dishes not in the database you can click <em>Search on YouTube / Google</em> which opens a search in a new tab. You can add a YouTube video for any recipe and quick-buy ingredients using the buy links.</p>
+        </section>
+      </main>
+
+      <aside class="right">
+        <div class="card">
+          <h3>Quick picks</h3>
+          <div class="helpList">
+            <div class="quick" id="quickList"></div>
+            <div style="margin-top:8px;color:var(--muted)">Try these or type your own dish name.</div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Customize</h3>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+            <label style="color:var(--muted)">Accent</label>
+            <input id="accent" type="color" value="#ff7a59" />
+            <label style="color:var(--muted)">Accent 2</label>
+            <input id="accent2" type="color" value="#7c5cff" />
+          </div>
+          <div style="margin-top:10px;color:var(--muted);font-size:13px">Change the gradient accent colors for a personalized look.</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Made with ❤️ — this is a client-side demo. To extend: connect to recipe APIs (Spoonacular, Edamam) and embed official video IDs.</footer>
+  </div>
+
+<script>
+  // --- Local recipe database ---
+  // ingredient items can be plain string OR { name: '...', url: 'https://...' }
+  const recipes = {
+    'pizza':{
+      title:'Classic Margherita Pizza',
+      img:'https://images.unsplash.com/photo-1548365328-8a6c0d8f0b8b?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.0.3&s=0',
+      time:'1h 20m', serves:2,
+      ingredients:[
+        {name:'300g strong bread flour'},
+        {name:'200ml warm water'},
+        {name:'1 tsp instant yeast'},
+        {name:'1 tsp salt'},
+        {name:'2 tbsp olive oil'},
+        {name:'200g canned tomatoes'},
+        {name:'150g mozzarella'},
+        {name:'Fresh basil leaves'},
+        {name:'Salt & pepper'}
+      ],
+      steps:[
+        'Make the dough: mix flour, yeast, warm water, salt and olive oil. Knead for 8-10 minutes until smooth.',
+        'Let the dough rise in a warm place for 1 hour or until doubled.',
+        'Preheat oven to 250°C (480°F) with a pizza stone if available.',
+        'Shape dough into a round, spread tomato sauce, add torn mozzarella and a drizzle of olive oil.',
+        'Bake for 8-12 minutes until crust is golden. Garnish with fresh basil.'
+      ],
+      notes:'For a crispier base, stretch the dough thin and use a very hot oven/pizza stone.',
+      video: null
+    },
+    'roti':{
+      title:'Basic Roti (Chapati)',
+      img:'https://images.unsplash.com/photo-1604908812863-5e4ae1b9f0a6?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.0.3&s=0',
+      time:'30m', serves:4,
+      ingredients:[
+        '2 cups whole wheat flour',
+        'Water as needed',
+        '1/2 tsp salt',
+        'Ghee or butter (optional)'
+      ],
+      steps:[
+        'Mix flour and salt. Add water gradually and form a soft dough.',
+        'Knead for 5-7 minutes. Rest covered for 15-20 minutes.',
+        'Divide into balls, roll out thin with a rolling pin.',
+        'Cook on a hot tava/griddle until brown spots appear; press gently to puff. Apply ghee if desired.'
+      ], notes:'Soft roti comes from well-rested dough and rolling evenly.', video: null},
+    'potato curry':{
+      title:'Simple Potato Curry',
+      img:'https://images.unsplash.com/photo-1589307000251-6b1cbf9d9f8a?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.0.3&s=0',
+      time:'35m', serves:3,
+      ingredients:[
+        '4 medium potatoes (cubed)',
+        '1 onion (chopped)',
+        '2 tomatoes (pureed)',
+        '2 tsp curry powder or garam masala',
+        '1 tsp turmeric',
+        '2 tbsp oil',
+        'Salt to taste',
+        'Fresh coriander'
+      ],
+      steps:['Heat oil; sauté onions until translucent.','Add spices and tomato puree; cook 3-4 minutes.','Add potatoes and water to cover; simmer until potatoes are tender.','Garnish with coriander and serve with rice or roti.'], notes:'Adjust spice level by adding chili or green chilies.', video: null},
+    'omelette':{
+      title:'Fluffy Omelette',
+      img:'https://images.unsplash.com/photo-1604908177522-3b2f2b2f8a55?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.0.3&s=0',
+      time:'10m', serves:1,
+      ingredients:[
+        '2 eggs',
+        'Salt & pepper',
+        '1 tbsp milk (optional)',
+        '1 tbsp butter',
+        'Filling: chopped onion, tomato, cheese, herbs (optional)'
+      ],
+      steps:['Beat eggs with salt, pepper and milk.','Heat butter in pan; add fillings and sauté briefly.','Pour eggs, cook until set and fold.'], notes:'Do not overcook; remove while still slightly soft for a fluffy texture.', video: null},
+    'pasta':{
+      title:'Quick Tomato Pasta', img:'https://images.unsplash.com/photo-1523986371872-9d3ba2e2f642?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.0.3&s=0', time:'25m', serves:2,
+      ingredients:[
+        '200g pasta',
+        '2 cups tomato sauce or crushed tomatoes',
+        '2 cloves garlic',
+        'Olive oil',
+        'Basil or parsley',
+        'Salt & pepper',
+        'Grated cheese (optional)'
+      ],
+      steps:['Cook pasta until al dente and reserve some pasta water.','Sauté garlic in oil, add tomato sauce and simmer.','Mix pasta with sauce, add pasta water if needed; top with cheese.'], notes:'Use reserved pasta water to bind sauce.', video:null
+    }
+  };
+
+  // prepare quick list
+  const quickList = Object.keys(recipes);
+
+  // DOM refs
+  const q = document.getElementById('q');
+  const searchBtn = document.getElementById('searchBtn');
+  const randomBtn = document.getElementById('randomBtn');
+  const resultArea = document.getElementById('resultArea');
+  const quickWrap = document.getElementById('quickList');
+  const accent = document.getElementById('accent');
+  const accent2 = document.getElementById('accent2');
+
+  function renderQuick(){
+    quickWrap.innerHTML = '';
+    quickList.forEach(k=>{
+      const b = document.createElement('button'); b.className='chip'; b.textContent = recipes[k].title || k; b.addEventListener('click', ()=> showRecipe(k));
+      quickWrap.appendChild(b);
+    });
+  }
+
+  function fuzzyKey(name){
+    if(!name) return null;
+    const n = name.trim().toLowerCase();
+    // exact match
+    if(recipes[n]) return n;
+    // approximate simple contains
+    for(const k of Object.keys(recipes)){
+      if(k.includes(n) || n.includes(k)) return k;
+    }
+    // fallback: check words
+    const parts = n.split(/\s+/);
+    for(const k of Object.keys(recipes)){
+      const ks = k.split(/\s+/);
+      if(parts.some(p=>ks.includes(p))) return k;
+    }
+    return null;
+  }
+
+  function extractYouTubeID(inp){
+    if(!inp) return null;
+    inp = inp.trim();
+    // if already an id (no spaces and shorter than 50), return it
+    if(!inp.includes('youtube') && !inp.includes('youtu.be') && inp.length <= 50 && !inp.includes(' ')) return inp;
+    // patterns
+    const m1 = inp.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+    if(m1 && m1[1]) return m1[1];
+    const m2 = inp.match(/youtu\.be\/([a-zA-Z0-9_-]{6,})/);
+    if(m2 && m2[1]) return m2[1];
+    const m3 = inp.match(/\/embed\/([a-zA-Z0-9_-]{6,})/);
+    if(m3 && m3[1]) return m3[1];
+    return null;
+  }
+
+  function showRecipe(key){
+    const r = recipes[key];
+    if(!r) return notFound(key);
+    resultArea.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className='result fadeIn';
+
+    const thumb = document.createElement('div'); thumb.className='thumb';
+    const img = document.createElement('img'); img.src = r.img; img.alt = r.title;
+    thumb.appendChild(img);
+
+    const content = document.createElement('div'); content.className='meta';
+    const h = document.createElement('h2'); h.textContent = r.title;
+    const info = document.createElement('div'); info.style.color='var(--muted)'; info.textContent = `${r.time} • serves ${r.serves}`;
+    const tags = document.createElement('div'); tags.className='tags';
+    tags.innerHTML = '<span class="tag">Easy</span><span class="tag">Home Cook</span>';
+
+    // Ingredients with buy links
+    const ingr = document.createElement('div'); ingr.className='section';
+    const ingrH = document.createElement('h3'); ingrH.textContent = 'Ingredients';
+    const ul = document.createElement('ul'); ul.className='ingredients';
+    r.ingredients.forEach(item=>{
+      const li=document.createElement('li');
+      const row = document.createElement('div'); row.className='ingRow';
+      const span = document.createElement('div'); span.className='ingText';
+      let name, url;
+      if(typeof item === 'string'){ name = item; url = `https://www.amazon.com/s?k=${encodeURIComponent(item)}`; }
+      else { name = item.name || ''; url = item.url || `https://www.amazon.com/s?k=${encodeURIComponent(item.name||'')}`; }
+      span.textContent = name;
+      const buy = document.createElement('button'); buy.className='buyBtn'; buy.textContent='Buy';
+      buy.addEventListener('click', ()=> window.open(url,'_blank','noopener'));
+      row.appendChild(span); row.appendChild(buy);
+      li.appendChild(row);
+      ul.appendChild(li);
+    });
+    ingr.appendChild(ingrH); ingr.appendChild(ul);
+
+    // Steps
+    const steps = document.createElement('div'); steps.className='section';
+    const stH = document.createElement('h3'); stH.textContent='Steps';
+    const ol = document.createElement('ol'); ol.className='steps'; r.steps.forEach(s=>{ const li=document.createElement('li'); li.textContent=s; ol.appendChild(li); });
+    steps.appendChild(stH); steps.appendChild(ol);
+
+    const notes = document.createElement('div'); notes.className='section'; notes.innerHTML = `<strong>Notes:</strong> <span style="color:var(--muted)">${r.notes || ''}</span>`;
+
+    // video area: if recipe.video provided (youtube id or embed URL) embed; else show search/add controls
+    const video = document.createElement('div'); video.className='section';
+    const vidH = document.createElement('h3'); vidH.textContent = 'Video';
+    video.appendChild(vidH);
+    if(r.video){
+      // accept either id or full embed url
+      let embedSrc = '';
+      if(r.video.startsWith('http')) {
+        // if full URL to embed or youtube watch, convert if possible
+        const id = extractYouTubeID(r.video);
+        if(id) embedSrc = `https://www.youtube.com/embed/${id}`;
+        else embedSrc = r.video;
+      } else {
+        embedSrc = `https://www.youtube.com/embed/${r.video}`;
+      }
+      const wrapV = document.createElement('div'); wrapV.className='videoWrap';
+      const iframe = document.createElement('iframe'); iframe.src = embedSrc; iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'; iframe.allowFullscreen = true;
+      wrapV.appendChild(iframe); video.appendChild(wrapV);
+      // provide option to change or remove
+      const vrow = document.createElement('div'); vrow.style.display='flex'; vrow.style.gap='8px'; vrow.style.marginTop='8px';
+      const changeBtn = document.createElement('button'); changeBtn.className='btn-ghost'; changeBtn.textContent='Change / Paste YouTube URL'; changeBtn.addEventListener('click', ()=>{
+        const inp = prompt('Paste YouTube video URL or ID:','');
+        const id = extractYouTubeID(inp);
+        if(id){ r.video = id; showRecipe(key); } else if(inp){ r.video = inp; showRecipe(key); }
+      });
+      const removeBtn = document.createElement('button'); removeBtn.className='btn-ghost'; removeBtn.textContent='Remove Video'; removeBtn.addEventListener('click', ()=>{
+        if(confirm('Remove saved video for this recipe?')){ r.video = null; showRecipe(key); }
+      });
+      vrow.appendChild(changeBtn); vrow.appendChild(removeBtn);
+      video.appendChild(vrow);
+    } else {
+      const ph = document.createElement('div'); ph.className='videoPlaceholder'; ph.innerHTML = `No embedded video for <strong>${r.title}</strong>.`;
+      const row = document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.marginTop='10px';
+      const yt = document.createElement('button'); yt.className='btn-primary'; yt.textContent='Search YouTube'; yt.addEventListener('click', ()=> window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(r.title + ' recipe')}`,'_blank'));
+      const g = document.createElement('button'); g.className='btn-ghost'; g.textContent='Search Google'; g.addEventListener('click', ()=> window.open(`https://www.google.com/search?q=${encodeURIComponent(r.title + ' recipe')}`,'_blank'));
+      const add = document.createElement('button'); add.className='btn-ghost'; add.textContent='Add Video (paste URL/ID)'; add.addEventListener('click', ()=> {
+        const inp = prompt('Paste YouTube video URL or ID:','');
+        if(!inp) return;
+        const id = extractYouTubeID(inp);
+        if(id){ r.video = id; showRecipe(key); } else { r.video = inp; showRecipe(key); }
+      });
+      row.appendChild(yt); row.appendChild(g); row.appendChild(add);
+      video.appendChild(ph); video.appendChild(row);
+    }
+
+    // assemble
+    content.appendChild(h); content.appendChild(info); content.appendChild(tags);
+    content.appendChild(ingr); content.appendChild(steps); content.appendChild(notes); content.appendChild(video);
+
+    wrap.appendChild(thumb); wrap.appendChild(content);
+    resultArea.appendChild(wrap);
+  }
+
+  function notFound(qry){
+    resultArea.innerHTML = '';
+    const el = document.createElement('div'); el.className='fadeIn';
+    el.innerHTML = `\n      <div style="padding:18px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04)">\n        <h2>No recipe found for "${qry}"</h2>\n        <p style="color:var(--muted)">Try searching on YouTube or Google for videos and full recipes.</p>\n        <div style="display:flex;gap:8px;margin-top:8px">\n          <button class="btn-primary" onclick="window.open('https://www.youtube.com/results?search_query=${encodeURIComponent(qry + ' recipe')}','_blank')">Search YouTube</button>\n          <button class="btn-ghost" onclick="window.open('https://www.google.com/search?q=${encodeURIComponent(qry + ' recipe')}','_blank')">Search Google</button>\n        </div>\n      </div>`;
+    resultArea.appendChild(el);
+  }
+
+  // events
+  searchBtn.addEventListener('click', ()=>{
+    const val = q.value.trim(); if(!val) return; const k = fuzzyKey(val);
+    if(k) showRecipe(k); else notFound(val);
+  });
+  q.addEventListener('keydown', (e)=>{ if(e.key==='Enter') searchBtn.click(); });
+  randomBtn.addEventListener('click', ()=>{ const keys=Object.keys(recipes); const k = keys[Math.floor(Math.random()*keys.length)]; showRecipe(k); });
+
+  // initial render
+  renderQuick();
+
+  // accent customization
+  function applyAccent(a,b){ document.documentElement.style.setProperty('--accent', a); document.documentElement.style.setProperty('--accent2', b); }
+  accent.addEventListener('input', ()=> applyAccent(accent.value, accent2.value));
+  accent2.addEventListener('input', ()=> applyAccent(accent.value, accent2.value));
+
+  // show default sample
+  showRecipe('pizza');
+</script>
+</body>
+</html>
